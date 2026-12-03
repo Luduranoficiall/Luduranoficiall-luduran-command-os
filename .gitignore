@@ -1,0 +1,26 @@
+# Java compilado e pacotes
+*.class
+*.jar
+*.war
+*.ear
+out/
+target/
+build/
+
+# Variaveis de ambiente e segredos (LGPD / Seguranca)
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+
+# Logs e arquivos temporarios
+*.log
+hs_err_pid*
+
+# IDEs e Sistema Operacional
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
