@@ -1,0 +1,7 @@
+# Contexto de build enxuto: so src/ e web/ entram na imagem.
+out/
+.git/
+*.md
+.dockerignore
+Dockerfile
+render.yaml
