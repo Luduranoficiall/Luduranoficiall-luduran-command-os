@@ -1,0 +1,38 @@
+# Render Blueprint — Web Service do Luduran Command OS.
+#
+# Como usar (uma unica vez, na conta do Lucas):
+#   Render Dashboard -> New -> Blueprint -> conectar o GitHub ->
+#   selecionar o repositorio PUBLICO Luduranoficiall/Luduranoficiall-luduran-command-os ->
+#   branch deploy-nuvem (depois, main) -> Apply -> preencher GEMINI_API_KEY.
+# O Render le este arquivo, constroi o Dockerfile e publica o servico.
+#
+# Por que Docker? O Render nao oferece runtime Java nativo (so Node,
+# Python, Go, Ruby, Rust e Elixir); para Java o caminho oficial e mais
+# simples e Docker. O Dockerfile da raiz ja cuida de compilar e rodar.
+#
+# PORT: o Render injeta a variavel PORT automaticamente em runtime e o
+# servidor Java a respeita (fallback 8080). O item abaixo fica como
+# sync: false so para documentar a variavel no painel; NAO e preciso
+# preenche-lo.
+#
+# GEMINI_API_KEY: sync: false = o Render pede o valor na criacao do
+# servico e ele fica so no painel (nunca no Git). Sem a chave, o painel
+# sobe em modo demonstracao interativo (fallback local); com a chave,
+# o orquestrador responde via Google Gemini em tempo real.
+#
+# Plano free: o servico "dorme" apos ~15 min sem acesso e leva ~1 min
+# para acordar no primeiro acesso seguinte. Sem disco persistente:
+# os logs de execucao do orquestrador vivem so em memoria e reiniciam
+# a cada deploy ou restart (comportamento ja previsto no codigo).
+services:
+  - type: web
+    name: luduran-command-os
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

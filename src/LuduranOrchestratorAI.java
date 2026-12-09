@@ -51,9 +51,14 @@ public class LuduranOrchestratorAI {
                 mode = "GEMINI_LIVE";
                 log("GEMINI-CORE", "Resposta gerada via Google Gemini API em tempo real.");
             } catch (Exception e) {
-                aiResponse = buildSmartFallback(prompt, agents) + "\n[Aviso API: " + e.getMessage() + "]";
+                // Nunca expor e.getMessage() ao cliente: mensagens de excecao do
+                // HttpClient podem conter URL, host e outros detalhes internos.
+                // O detalhe fica so no console do servidor; summary e logs
+                // (devolvidos na resposta) recebem texto generico.
+                System.err.println("[GEMINI-CORE] Falha na API Gemini (" + e.getClass().getSimpleName() + "); fallback local ativado.");
+                aiResponse = buildSmartFallback(prompt, agents) + "\n[Aviso: servico de IA em tempo real indisponivel no momento; resposta gerada localmente.]";
                 mode = "LOCAL_RESILIENT";
-                log("GEMINI-CORE", "Fallback local ativado: " + e.getMessage());
+                log("GEMINI-CORE", "Fallback local ativado apos falha da API.");
             }
         } else {
             aiResponse = buildSmartFallback(prompt, agents);
@@ -198,10 +203,26 @@ public class LuduranOrchestratorAI {
 
     public static String escapeJson(String s) {
         if (s == null) return "";
-        return s.replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\n", "\\n")
-                .replace("\r", "")
-                .replace("\t", "\\t");
+        StringBuilder sb = new StringBuilder(s.length() + 16);
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case '\\' -> sb.append("\\\\");
+                case '"' -> sb.append("\\\"");
+                case '\n' -> sb.append("\\n");
+                case '\r' -> { /* descartado */ }
+                case '\t' -> sb.append("\\t");
+                case '\b' -> sb.append("\\b");
+                case '\f' -> sb.append("\\f");
+                default -> {
+                    // Demais caracteres de controle (< 0x20) viram escape Unicode:
+                    // sem isso, uma resposta do Gemini com form feed, por
+                    // exemplo, geraria JSON invalido para o cliente.
+                    if (c < 0x20) sb.append(String.format("\\u%04x", (int) c));
+                    else sb.append(c);
+                }
+            }
+        }
+        return sb.toString();
     }
 }

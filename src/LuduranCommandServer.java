@@ -15,6 +15,12 @@ public class LuduranCommandServer {
 
     private static final int DEFAULT_PORT = 8080;
 
+    /** Teto do corpo de requisicao aceito nas rotas POST (prompt/pergunta sao textos curtos). */
+    private static final int MAX_BODY_BYTES = 64 * 1024;
+
+    /** Cache em memoria do painel: evita ler web/index.html do disco a cada acesso. */
+    private static volatile byte[] cachedIndexHtml;
+
     public static void main(String[] args) throws IOException {
         int port = resolvePort();
         String geminiKey = System.getenv("GEMINI_API_KEY");
@@ -31,9 +37,9 @@ public class LuduranCommandServer {
                 sendJson(exchange, 405, "{\"error\":\"Method Not Allowed\"}");
                 return;
             }
-            Path webFile = Path.of("web", "index.html");
-            if (Files.exists(webFile)) {
-                byte[] html = Files.readAllBytes(webFile);
+            byte[] html = loadIndexHtml();
+            if (html != null) {
+                applySecurityHeaders(exchange);
                 exchange.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
                 exchange.sendResponseHeaders(200, html.length);
                 try (OutputStream os = exchange.getResponseBody()) {
@@ -43,6 +49,7 @@ public class LuduranCommandServer {
                 String msg = "<h1>Luduran Command OS (Java Core Online)</h1>"
                         + "<p>Adicione o arquivo <code>web/index.html</code> para carregar o painel 5-em-1.</p>";
                 byte[] bytes = msg.getBytes(StandardCharsets.UTF_8);
+                applySecurityHeaders(exchange);
                 exchange.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
                 exchange.sendResponseHeaders(200, bytes.length);
                 try (OutputStream os = exchange.getResponseBody()) {
@@ -129,11 +136,43 @@ public class LuduranCommandServer {
 
     private static String readBody(HttpExchange exchange) throws IOException {
         try (InputStream is = exchange.getRequestBody()) {
-            return new String(is.readAllBytes(), StandardCharsets.UTF_8);
+            // Le no maximo MAX_BODY_BYTES: sem teto, um corpo gigante
+            // esgotaria a memoria do processo (readAllBytes ilimitado).
+            return new String(is.readNBytes(MAX_BODY_BYTES), StandardCharsets.UTF_8);
         }
     }
 
+    /** Cabecalhos basicos de seguranca em toda resposta (HTML e JSON). */
+    private static void applySecurityHeaders(HttpExchange exchange) {
+        exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+        exchange.getResponseHeaders().set("X-Frame-Options", "DENY");
+        exchange.getResponseHeaders().set("Referrer-Policy", "no-referrer");
+    }
+
+    /** Le web/index.html uma unica vez e mantem os bytes em memoria. */
+    private static byte[] loadIndexHtml() {
+        byte[] cached = cachedIndexHtml;
+        if (cached == null) {
+            synchronized (LuduranCommandServer.class) {
+                cached = cachedIndexHtml;
+                if (cached == null) {
+                    Path webFile = Path.of("web", "index.html");
+                    if (Files.exists(webFile)) {
+                        try {
+                            cached = Files.readAllBytes(webFile);
+                            cachedIndexHtml = cached;
+                        } catch (IOException ignored) {
+                            // Sem painel em disco: o handler usa a mensagem padrao.
+                        }
+                    }
+                }
+            }
+        }
+        return cached;
+    }
+
     private static void sendCorsPreflight(HttpExchange exchange) throws IOException {
+        applySecurityHeaders(exchange);
         exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
         exchange.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
         exchange.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type");
@@ -142,6 +181,7 @@ public class LuduranCommandServer {
 
     private static void sendJson(HttpExchange exchange, int status, String json) throws IOException {
         byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+        applySecurityHeaders(exchange);
         exchange.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
         exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
         exchange.sendResponseHeaders(status, bytes.length);
