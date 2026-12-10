@@ -1,23 +1,40 @@
-# Luduran Command OS — Enterprise AI & BI Command Center (Pure Java)
+# Luduran Command OS
 
-[https://img.shields.io/badge/Java-JDK%2017%2B%20Puro-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white]
-[https://img.shields.io/badge/Depend%C3%AAncias-Zero%20Frameworks-10B981?style=for-the-badge]
-[https://img.shields.io/badge/Google-Gemini%20API-4285F4?style=for-the-badge&logo=google&logoColor=white]
+Painel orquestrador sob medida em Java puro, sem frameworks, com fila de tarefas, estados, dependências, retries com limite, cancelamento, aprovação humana e trilha auditável.
 
-> **Centro de Comando Empresarial 5-em-1 construído 100% em Java Puro**, unificando Inteligência Artificial Multi-Agentes, Escritório Virtual 3D, Constelação Neural (Google Workspace & YouTube), Power BI Executivo e Monitor de Arquitetura em Tempo Real.
+## Honestidade da demonstração
 
-Desenvolvido por **Lucas Soares Duran** — **Luduranoficiall** (CNPJ `65.222.435/0001-26`).
+A demonstração pública é simulada e vive em memória. Nenhum agente real, Drive, Gmail, CRM ou BI externo está ligado. O BI local usa dados fictícios. A IA opcional fica desligada por padrão e só pode sugerir texto quando houver chave e `COMMAND_OS_AI_ENABLED=true`; ela não usa ferramentas. Integrações reais são construídas e testadas somente na implantação do cliente.
 
-## Os 5 Módulos Integrados na Mesma Interface
+## Preço
 
-1. **Escritório Virtual 3D:** Ambiente 3D interativo (Three.js) exibindo as 6 estações dos agentes de IA em operação contínua.
-2. **Constelação Neural Google:** Grafo radial conectando **Gemini** a **YouTube, Google Drive, Google Fotos, Gmail, Agenda/Meet e Contatos**.
-3. **Power BI Executivo:** Painel Dark HUD com KPIs financeiros (Receita, Ticket Médio, Conversão, Crescimento MoM), gráfico dinâmico e detecção de anomalias.
-4. **Mapa Operacional & Arquitetura:** Fluxo ao vivo (`Browser -> Java HttpServer -> AI Engines -> Ecossistema Google`) e cobertura nacional 100% remota.
-5. **Orquestrador Multi-Agentes:** Barra de comando única para acionar múltiplas IAs em paralelo com **Agent Log** ao vivo.
+Implantação a partir de R$ 8.997, from US$ 1,800, desde € 1.500. Mensalidade de Operação do Command OS a partir de R$ 697/mês, from US$ 140/month, desde € 120/mes. Escopo inicial definido em contrato e custos de terceiros à parte.
 
-## Como Compilar e Rodar (2 Comandos)
+Contato no WhatsApp: https://wa.me/5512996262600
+
+## Rodar e testar
+
+Requer JDK 17 ou maior.
 
 ```bash
-javac -d out src/*.java
+./test.sh
+javac -encoding UTF-8 -d out src/*.java
 java -cp out LuduranCommandServer
+```
+
+## API
+
+- `GET /api/health`
+- `GET /api/workspace/status`, sempre desligado na demonstração
+- `POST /api/orchestrate`, cria fluxo simulado
+- `GET /api/tasks`
+- `POST /api/tasks/run-next`
+- `POST /api/tasks/approve?id=...`
+- `POST /api/tasks/cancel?id=...`
+- `POST /api/bi/analyze`, dados fictícios
+
+## Limites
+
+Sem persistência, autenticação, perfis ou integrações na demonstração. Reiniciar o processo apaga fila e auditoria. Produção exige banco, autenticação, autorização, segredos no servidor, observabilidade e critérios de aceite por integração.
+
+Lucas Soares Duran, Luduranoficiall, CNPJ MEI 65.222.435/0001-26.

@@ -59,7 +59,7 @@ public class LuduranCommandServer {
         });
 
         server.createContext("/api/health", exchange -> {
-            String json = "{\"service\":\"Luduran Command OS\",\"engine\":\"Pure Java JDK\",\"status\":\"ONLINE\"}";
+            String json = "{\"service\":\"Luduran Command OS\",\"engine\":\"Pure Java JDK\",\"status\":\"ONLINE\",\"mode\":\"SIMULATED\",\"integrationsConnected\":false,\"aiEnabled\":" + orchestrator.aiEnabled() + "}";
             sendJson(exchange, 200, json);
         });
 
@@ -86,6 +86,17 @@ public class LuduranCommandServer {
             sendJson(exchange, 200, json);
         });
 
+        server.createContext("/api/tasks", exchange -> {
+            String path = exchange.getRequestURI().getPath();
+            String query = exchange.getRequestURI().getRawQuery();
+            String id = "";
+            if (query != null) for (String part : query.split("&")) if (part.startsWith("id=")) id = java.net.URLDecoder.decode(part.substring(3), StandardCharsets.UTF_8);
+            if (path.endsWith("/run-next") && "POST".equalsIgnoreCase(exchange.getRequestMethod())) orchestrator.queue().runNext();
+            else if (path.endsWith("/approve") && "POST".equalsIgnoreCase(exchange.getRequestMethod())) orchestrator.queue().approve(id);
+            else if (path.endsWith("/cancel") && "POST".equalsIgnoreCase(exchange.getRequestMethod())) orchestrator.queue().cancel(id);
+            sendJson(exchange, 200, orchestrator.queue().toJson());
+        });
+
         server.createContext("/api/bi/analyze", exchange -> {
             if ("OPTIONS".equalsIgnoreCase(exchange.getRequestMethod())) {
                 sendCorsPreflight(exchange);
@@ -106,7 +117,7 @@ public class LuduranCommandServer {
             seriesJson.append("]");
 
             String json = String.format(Locale.US,
-                    "{\"totalRevenue\":%.2f,\"averageTicket\":%.2f,\"conversionRate\":%.2f,"
+                    "{\"simulated\":true,\"totalRevenue\":%.2f,\"averageTicket\":%.2f,\"conversionRate\":%.2f,"
                     + "\"momGrowthPercent\":%.2f,\"anomalyAlert\":\"%s\",\"executiveAnswer\":\"%s\",\"series\":%s}",
                     report.totalRevenue(),
                     report.averageTicket(),

@@ -1,215 +1,34 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Luduran Command OS — Centro de Comando 5-em-1 (Java Puro)</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <style>
-    :root {
-      --bg: #06080d; --panel: #0d121c; --panel-2: #121926; --border: #1e293b;
-      --cyan: #00e5ff; --gold: #d4af37; --green: #10b981; --purple: #a855f7;
-      --text: #e2e8f0; --muted: #94a3b8;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-    header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--border); }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.4px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
-    .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--gold); color: var(--gold); }
-    .cmd-bar { flex: 1; display: flex; gap: 8px; max-width: 720px; }
-    .cmd-bar input { flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 9px 14px; border-radius: 8px; outline: none; font-size: 13px; }
-    button { background: linear-gradient(135deg, #00c6ff, #0072ff); color: #fff; border: none; padding: 9px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px; }
-    .layout { flex: 1; display: grid; grid-template-columns: 230px 1fr 310px; overflow: hidden; }
-    aside { background: var(--panel); border-right: 1px solid var(--border); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
-    .nav-btn { background: transparent; border: 1px solid transparent; color: var(--muted); text-align: left; padding: 10px 12px; border-radius: 8px; font-weight: 500; transition: 0.2s; }
-    .nav-btn.active, .nav-btn:hover { background: var(--panel-2); border-color: var(--cyan); color: var(--text); }
-    .connectors { margin-top: auto; border-top: 1px solid var(--border); padding-top: 12px; font-size: 12px; }
-    .conn-item { display: flex; justify-content: space-between; padding: 4px 0; color: var(--muted); }
-    .conn-item span:last-child { color: var(--green); font-weight: 600; }
-    main { position: relative; overflow-y: auto; padding: 18px; }
-    .view { display: none; height: 100%; }
-    .view.active { display: flex; flex-direction: column; gap: 14px; }
-    #three-box { width: 100%; height: 430px; background: #05070c; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; position: relative; }
-    .overlay-info { position: absolute; top: 12px; left: 12px; background: rgba(6,8,13,0.85); border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px; font-size: 12px; }
-    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
-    .kpi-val { font-size: 22px; font-weight: 700; color: var(--cyan); margin-top: 6px; }
-    .kpi-lbl { font-size: 12px; color: var(--muted); }
-    .right-panel { background: var(--panel); border-left: 1px solid var(--border); padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
-    .log-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-family: monospace; font-size: 11px; color: #cbd5e1; max-height: 240px; overflow-y: auto; white-space: pre-wrap; }
-    .ai-reply { background: var(--panel-2); border-left: 3px solid var(--gold); padding: 10px 12px; border-radius: 6px; font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; }
-    svg.graph { width: 100%; height: 420px; background: #05070c; border: 1px solid var(--border); border-radius: 12px; }
-    .arch-flow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 18px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; }
-    .node-box { flex: 1; text-align: center; padding: 14px; border: 1px solid var(--cyan); border-radius: 10px; background: var(--panel-2); font-size: 12px; }
-    .arrow { color: var(--gold); font-weight: 700; font-size: 18px; }
-    canvas#biChart { width: 100%; height: 240px; background: #05070c; border: 1px solid var(--border); border-radius: 10px; }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="brand"><div class="dot"></div><span>LUDURAN COMMAND OS</span><span class="badge">JAVA PURO 5-EM-1</span></div>
-    <div class="cmd-bar">
-      <input id="globalPrompt" type="text" placeholder="Comando para os agentes (ex: Analise o BI, verifique contratos no Drive e gere roteiro YouTube)..." />
-      <button onclick="runOrchestrator()">Executar IA</button>
-    </div>
-  </header>
-  <div class="layout">
-    <aside>
-      <button class="nav-btn active" onclick="switchView('office', this)">1. Escritório Virtual 3D</button>
-      <button class="nav-btn" onclick="switchView('constellation', this)">2. Constelação Google</button>
-      <button class="nav-btn" onclick="switchView('bi', this)">3. Power BI Executivo</button>
-      <button class="nav-btn" onclick="switchView('map', this)">4. Mapa & Arquitetura</button>
-      <button class="nav-btn" onclick="switchView('agents', this)">5. Orquestrador & APIs</button>
-      <div class="connectors">
-        <div style="color:var(--gold); font-weight:600; margin-bottom:6px;">ECOSSISTEMA CONECTADO</div>
-        <div class="conn-item"><span>YouTube Data</span><span>ONLINE</span></div>
-        <div class="conn-item"><span>Google Drive</span><span>ONLINE</span></div>
-        <div class="conn-item"><span>Google Fotos</span><span>ONLINE</span></div>
-        <div class="conn-item"><span>Gmail B2B</span><span>ONLINE</span></div>
-        <div class="conn-item"><span>Meet / Agenda</span><span>ONLINE</span></div>
-        <div class="conn-item"><span>Contatos CRM</span><span>ONLINE</span></div>
-      </div>
-    </aside>
-    <main>
-      <section id="view-office" class="view active">
-        <div id="three-box"><div class="overlay-info"><strong style="color:var(--cyan)">Escritório Virtual 3D</strong> — 6 Estações de Agentes em Tempo Real<br/><span style="color:var(--muted)">Agentes processando tarefas do Ecossistema Google.</span></div></div>
-        <div class="kpi-grid">
-          <div class="card"><div class="kpi-lbl">Motor IA #1</div><div class="kpi-val" style="font-size:15px">LuduranOrchestratorAI</div></div>
-          <div class="card"><div class="kpi-lbl">Motor IA #2</div><div class="kpi-val" style="font-size:15px">LuduranBIAnalystAI</div></div>
-          <div class="card"><div class="kpi-lbl">Agentes Ativos</div><div class="kpi-val">6 / 6</div></div>
-          <div class="card"><div class="kpi-lbl">Runtime Backend</div><div class="kpi-val" style="color:var(--gold)">Java JDK</div></div>
-        </div>
-      </section>
-      <section id="view-constellation" class="view">
-        <svg class="graph" viewBox="0 0 800 420">
-          <g stroke="#1e293b" stroke-width="2">
-            <line x1="400" y1="210" x2="180" y2="85" stroke="#00e5ff" stroke-dasharray="5,5"/>
-            <line x1="400" y1="210" x2="620" y2="85" stroke="#00e5ff" stroke-dasharray="5,5"/>
-            <line x1="400" y1="210" x2="140" y2="210" stroke="#10b981" stroke-dasharray="5,5"/>
-            <line x1="400" y1="210" x2="660" y2="210" stroke="#10b981" stroke-dasharray="5,5"/>
-            <line x1="400" y1="210" x2="200" y2="340" stroke="#d4af37" stroke-dasharray="5,5"/>
-            <line x1="400" y1="210" x2="600" y2="340" stroke="#a855f7" stroke-dasharray="5,5"/>
-          </g>
-          <circle cx="400" cy="210" r="46" fill="#0d121c" stroke="#d4af37" stroke-width="3"/>
-          <text x="400" y="206" text-anchor="middle" fill="#d4af37" font-size="12" font-weight="bold">GEMINI</text>
-          <text x="400" y="222" text-anchor="middle" fill="#e2e8f0" font-size="10">JAVA CORE</text>
-          <g onclick="quickCmd('Analise o canal do YouTube e sugira roteiro')" style="cursor:pointer"><circle cx="180" cy="85" r="34" fill="#0d121c" stroke="#00e5ff" stroke-width="2"/><text x="180" y="89" text-anchor="middle" fill="#e2e8f0" font-size="11">YouTube</text></g>
-          <g onclick="quickCmd('Liste os contratos e pastas no Google Drive')" style="cursor:pointer"><circle cx="620" cy="85" r="34" fill="#0d121c" stroke="#00e5ff" stroke-width="2"/><text x="620" y="89" text-anchor="middle" fill="#e2e8f0" font-size="11">Drive</text></g>
-          <g onclick="quickCmd('Indexe os criativos no Google Fotos')" style="cursor:pointer"><circle cx="140" cy="210" r="34" fill="#0d121c" stroke="#10b981" stroke-width="2"/><text x="140" y="214" text-anchor="middle" fill="#e2e8f0" font-size="11">Fotos</text></g>
-          <g onclick="quickCmd('Triagem de propostas no Gmail')" style="cursor:pointer"><circle cx="660" cy="210" r="34" fill="#0d121c" stroke="#10b981" stroke-width="2"/><text x="660" y="214" text-anchor="middle" fill="#e2e8f0" font-size="11">Gmail</text></g>
-          <g onclick="quickCmd('Resuma pautas e reunioes da agenda')" style="cursor:pointer"><circle cx="200" cy="340" r="34" fill="#0d121c" stroke="#d4af37" stroke-width="2"/><text x="200" y="344" text-anchor="middle" fill="#e2e8f0" font-size="11">Reuniões</text></g>
-          <g onclick="quickCmd('Atualize contatos e leads de WhatsApp')" style="cursor:pointer"><circle cx="600" cy="340" r="34" fill="#0d121c" stroke="#a855f7" stroke-width="2"/><text x="600" y="344" text-anchor="middle" fill="#e2e8f0" font-size="11">Contatos</text></g>
-        </svg>
-      </section>
-      <section id="view-bi" class="view">
-        <div style="display:flex; gap:8px;">
-          <input id="biQuestion" style="flex:1; background:var(--panel); border:1px solid var(--border); color:#fff; padding:9px 12px; border-radius:8px;" placeholder="Pergunte ao Analista BI em Java (ex: Qual a previsao de receita?)" />
-          <button onclick="runBI()">Analisar BI</button>
-        </div>
-        <div class="kpi-grid">
-          <div class="card"><div class="kpi-lbl">Receita Acumulada</div><div class="kpi-val" id="kpiRev">R$ 268.800</div></div>
-          <div class="card"><div class="kpi-lbl">Ticket Médio</div><div class="kpi-val" id="kpiTicket">R$ 2.221</div></div>
-          <div class="card"><div class="kpi-lbl">Conversão</div><div class="kpi-val" id="kpiConv">9.0%</div></div>
-          <div class="card"><div class="kpi-lbl">Crescimento MoM</div><div class="kpi-val" id="kpiGrowth" style="color:var(--green)">+28.5%</div></div>
-        </div>
-        <canvas id="biChart" width="760" height="240"></canvas>
-        <div class="ai-reply" id="biAnswer">Clique em "Analisar BI" para consultar a IA #2 (LuduranBIAnalystAI.java).</div>
-      </section>
-      <section id="view-map" class="view">
-        <div class="arch-flow">
-          <div class="node-box"><strong>Painel Browser</strong><br/>HTML5 + Three.js</div><div class="arrow">→</div>
-          <div class="node-box"><strong>Java HttpServer</strong><br/>Porta 8080</div><div class="arrow">→</div>
-          <div class="node-box"><strong>IA #1 & IA #2</strong><br/>Java Puro (JDK)</div><div class="arrow">→</div>
-          <div class="node-box"><strong>Ecossistema Google</strong><br/>Gemini + Workspace + YT</div>
-        </div>
-        <div class="card"><strong style="color:var(--cyan)">Operação Nacional 100% Home Office — Base: São José dos Campos (SP)</strong><p style="font-size:13px; color:var(--muted); margin-top:8px;">Atendimento ativo em todo o Brasil sob contrato PJ e sigilo (LGPD).</p></div>
-      </section>
-      <section id="view-agents" class="view">
-        <div class="card"><h3 style="color:var(--gold); margin-bottom:8px;">Endpoints Java Puro Ativos</h3><div class="log-box">GET  /api/health
-GET  /api/workspace/status
-POST /api/orchestrate
-POST /api/bi/analyze</div></div>
-      </section>
-    </main>
-    <section class="right-panel">
-      <div style="font-weight:700; color:var(--cyan); font-size:13px;">RESPOSTA DO ORQUESTRADOR (IA #1)</div>
-      <div class="ai-reply" id="aiOutput">Sistema pronto. Digite um comando ou clique em qualquer nó da Constelação.</div>
-      <div style="font-weight:700; color:var(--gold); font-size:13px; margin-top:6px;">AGENT LOG AO VIVO</div>
-      <div class="log-box" id="agentLogs">[SISTEMA] Luduran Command OS inicializado.</div>
-    </section>
-  </div>
-  <script>
-    function switchView(id, btn) {
-      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById('view-' + id).classList.add('active');
-      if (btn) btn.classList.add('active');
-      if (id === 'bi') runBI();
-    }
-    function quickCmd(text) { document.getElementById('globalPrompt').value = text; runOrchestrator(); }
-    async function runOrchestrator() {
-      const prompt = document.getElementById('globalPrompt').value || 'Gerar resumo executivo geral';
-      const out = document.getElementById('aiOutput'), logsEl = document.getElementById('agentLogs');
-      out.textContent = 'Processando nos agentes em Java Puro...';
-      try {
-        const res = await fetch('/api/orchestrate', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ prompt }) });
-        const data = await res.json();
-        out.textContent = `[${data.status} | ${data.latencyMs}ms | Agentes: ${data.activatedAgents.join(', ')}]\n\n${data.summary}`;
-        logsEl.textContent = data.logs.join('\n');
-      } catch (e) {
-        out.textContent = `Modo Preview Web:\nAgentes acionados para "${prompt}".`;
-      }
-    }
-    async function runBI() {
-      const question = document.getElementById('biQuestion').value || 'Resumo geral';
-      try {
-        const res = await fetch('/api/bi/analyze', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ question }) });
-        const data = await res.json();
-        document.getElementById('kpiRev').textContent = 'R$ ' + data.totalRevenue.toLocaleString('pt-BR');
-        document.getElementById('kpiTicket').textContent = 'R$ ' + data.averageTicket.toFixed(0);
-        document.getElementById('kpiConv').textContent = data.conversionRate.toFixed(1) + '%';
-        document.getElementById('kpiGrowth').textContent = '+' + data.momGrowthPercent.toFixed(1) + '%';
-        document.getElementById('biAnswer').textContent = data.executiveAnswer;
-        drawChart(data.series);
-      } catch (e) {
-        drawChart([{month:'Jul',revenue:28400},{month:'Ago',revenue:33900},{month:'Set',revenue:39200},{month:'Out',revenue:44800},{month:'Nov',revenue:53600},{month:'Dez',revenue:68900}]);
-      }
-    }
-    function drawChart(series) {
-      const c = document.getElementById('biChart'), ctx = c.getContext('2d');
-      ctx.clearRect(0, 0, c.width, c.height);
-      const max = Math.max(...series.map(s => s.revenue)), pad = 40, w = (c.width - pad * 2) / series.length;
-      series.forEach((s, i) => {
-        const h = (s.revenue / max) * (c.height - 70), x = pad + i * w + 15, y = c.height - 35 - h;
-        ctx.fillStyle = '#00e5ff'; ctx.fillRect(x, y, w - 30, h);
-        ctx.fillStyle = '#e2e8f0'; ctx.font = '12px sans-serif'; ctx.fillText(s.month, x + 8, c.height - 15);
-        ctx.fillStyle = '#d4af37'; ctx.fillText('R$' + Math.round(s.revenue/1000) + 'k', x + 4, y - 6);
-      });
-    }
-    (function init3D() {
-      const box = document.getElementById('three-box');
-      if (!window.THREE || !box) return;
-      const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, box.clientWidth / box.clientHeight, 0.1, 100);
-      camera.position.set(8, 8, 10); camera.lookAt(0, 0, 0);
-      const renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setSize(box.clientWidth, box.clientHeight); renderer.setClearColor(0x05070c);
-      box.appendChild(renderer.domElement);
-      scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-      const dir = new THREE.DirectionalLight(0x00e5ff, 1.2); dir.position.set(5, 10, 7); scene.add(dir);
-      scene.add(new THREE.GridHelper(14, 14, 0x00e5ff, 0x1e293b));
-      const desks = [[-4,-2,0x00e5ff],[0,-2,0xd4af37],[4,-2,0x10b981],[-4,2,0xa855f7],[0,2,0x3b82f6],[4,2,0xf43f5e]];
-      const avatars = [];
-      desks.forEach(([x, z, color]) => {
-        const desk = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.25, 1.2), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-        desk.position.set(x, 0.4, z); scene.add(desk);
-        const avatar = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.4 }));
-        avatar.position.set(x, 1.1, z); scene.add(avatar); avatars.push(avatar);
-      });
-      let t = 0;
-      function animate() { requestAnimationFrame(animate); t += 0.03; avatars.forEach((a, idx) => { a.position.y = 1.1 + Math.sin(t + idx) * 0.12; }); scene.rotation.y += 0.0025; renderer.render(scene, camera); }
-      animate();
-    })();
-  </script>
-</body>
-</html>
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luduran Command OS</title><meta name="description" content="Painel orquestrador demonstrativo em Java puro, com fila, aprovação humana e auditoria.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#07090d;color:#f4f1e8}main{max-width:1180px;margin:auto;padding:28px 18px 60px}
+.eyebrow{color:#d6b25e;letter-spacing:.18em;text-transform:uppercase;font-size:12px}h1{font-size:clamp(38px,7vw,76px);line-height:.95;margin:12px 0}h2{margin-top:0}
+.lead{color:#b9b4a7;max-width:760px;font-size:18px;line-height:1.6}.notice{border:1px solid #6b5626;background:#17130b;padding:16px;border-radius:16px}
+.grid{display:grid;grid-template-columns:1.3fr .7fr;gap:18px;margin-top:22px}.card{background:#10131a;border:1px solid #252a36;border-radius:20px;padding:20px}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid #343b4c;background:#080a0f;color:white}button,a.btn{border:0;border-radius:999px;padding:11px 16px;background:#d6b25e;color:#111;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+button.secondary{background:#242a38;color:white}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.task{border-top:1px solid #252a36;padding:14px 0}.state{font-size:12px;color:#d6b25e;letter-spacing:.08em}
+small,.muted{color:#aaa59a}pre{white-space:pre-wrap;color:#c9c3b6;font-size:12px;line-height:1.5;max-height:420px;overflow:auto}.price{font-size:28px;font-weight:800}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+</style></head><body><main>
+<div class="eyebrow">Luduranoficiall · Java puro</div><h1>Command OS</h1>
+<p class="lead">Painel orquestrador com fila, dependências, retries, cancelamento, aprovação humana e trilha auditável.</p>
+<p class="notice"><strong>Demonstração simulada.</strong> Nenhum agente real, Drive, Gmail, CRM ou BI externo está ligado. A IA opcional fica desligada sem chave e autorização expressa no servidor. Integrações reais entram somente na implantação do cliente.</p>
+<section class="card"><div class="price" id="price">Implantação a partir de R$ 8.997</div><p class="muted" id="price-detail">Mensalidade de Operação do Command OS a partir de R$ 697/mês. From US$ 1,800 + US$ 140/month. Desde € 1.500 + € 120/mes. Escopo inicial em contrato, terceiros à parte.</p>
+<a class="btn" href="https://wa.me/5512996262600?text=Ol%C3%A1%21%20Quero%20um%20or%C3%A7amento%20do%20Luduran%20Command%20OS." target="_blank" rel="noopener">Pedir orçamento no WhatsApp</a></section>
+<div class="grid"><section class="card"><h2>Fila demonstrativa</h2>
+<label for="prompt">Pedido</label><input id="prompt" value="Preparar relatório operacional demonstrativo">
+<div class="actions"><button onclick="createFlow()">Criar fluxo</button><button class="secondary" onclick="post('/api/tasks/run-next')">Executar próxima etapa simulada</button></div>
+<p id="summary" class="muted" aria-live="polite"></p><div id="tasks"></div></section>
+<aside class="card"><h2>Trilha auditável</h2><pre id="audit">Nenhum evento ainda.</pre><h2>Integrações</h2><p class="muted">Arquivos, e-mail, CRM e BI externo: desligados nesta demonstração.</p></aside></div>
+</main><script>
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function render(data){
+ document.querySelector('#tasks').innerHTML=data.tasks.length?data.tasks.map(t=>`<article class="task"><div class="state">${esc(t.state)} · tentativa ${t.attempts}/${t.maxAttempts}</div><strong>${esc(t.title)}</strong><br><small>${esc(t.detail)}${t.dependencies.length?' Dependências: '+t.dependencies.map(esc).join(', '):''}</small><div class="actions">${t.state==='WAITING_APPROVAL'?`<button onclick="post('/api/tasks/approve?id=${t.id}')">Aprovar</button>`:''}${!['SUCCEEDED','CANCELLED'].includes(t.state)?`<button class="secondary" onclick="post('/api/tasks/cancel?id=${t.id}')">Cancelar</button>`:''}</div></article>`).join(''):'<p class="muted">Crie um fluxo para começar.</p>';
+ document.querySelector('#audit').textContent=data.audit.length?data.audit.map(e=>`${e.sequence}. ${e.action} ${e.taskId} ${e.detail}`).join('\n'):'Nenhum evento ainda.';
+}
+async function load(){render(await (await fetch('/api/tasks')).json())}
+async function post(url){render(await (await fetch(url,{method:'POST'})).json())}
+async function createFlow(){const prompt=document.querySelector('#prompt').value;const r=await (await fetch('/api/orchestrate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})})).json();document.querySelector('#summary').textContent=r.summary;load()}
+load();
+</script></body></html>
